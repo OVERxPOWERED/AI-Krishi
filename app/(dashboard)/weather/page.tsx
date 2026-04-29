@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import TopBar from '@/app/components/ui/TopBar';
 import StatusBanner from '@/app/components/ui/StatusBanner';
 
@@ -21,6 +22,7 @@ const weeklyForecast = [
 ];
 
 export default function WeatherPage() {
+  const router = useRouter();
   const [activeTimeSlot, setActiveTimeSlot] = useState('Fri');
 
   return (
@@ -129,6 +131,16 @@ export default function WeatherPage() {
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Link to Historical Weather & Yield */}
+      <div style={{ padding: '0 16px 16px' }}>
+        <button
+          className="product-cta-btn product-cta-btn--primary"
+          onClick={() => router.push('/weather/history')}
+        >
+          📊 View Historical Weather & Yield
+        </button>
       </div>
     </div>
   );

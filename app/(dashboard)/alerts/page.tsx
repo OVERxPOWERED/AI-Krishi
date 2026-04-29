@@ -1,108 +1,172 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import TopBar from '@/app/components/ui/TopBar';
 
+type AlertCategory = 'Weather' | 'Disease' | 'Mandi' | 'Irrigation';
+
+interface AlertItem {
+  id: string;
+  title: string;
+  desc: string;
+  time: string;
+  category: AlertCategory;
+  severity: 'critical' | 'warning' | 'info';
+  group: string;
+  route?: string;
+}
+
+const alerts: AlertItem[] = [
+  {
+    id: '1', title: 'Severe Weather Warning', time: '10:45 AM',
+    desc: 'Heavy rainfall and thunderstorms expected in your area within the next 2 hours. Secure loose equipment.',
+    category: 'Weather', severity: 'critical', group: 'TODAY', route: '/weather',
+  },
+  {
+    id: '2', title: 'Pest Risk Elevated', time: '08:15 AM',
+    desc: 'Conditions are highly favorable for Aphid infestation in Plot B (Tomatoes). Consider preventative spraying.',
+    category: 'Disease', severity: 'warning', group: 'TODAY', route: '/scanner/capture',
+  },
+  {
+    id: '3', title: 'Price Surge', time: 'Yesterday, 4:30 PM',
+    desc: 'Onion prices at Nashik Mandi have increased by 15% today. Current rate: ₹2,400/qtl.',
+    category: 'Mandi', severity: 'info', group: 'YESTERDAY', route: '/mandi',
+  },
+  {
+    id: '4', title: 'Low Soil Moisture', time: 'Yesterday, 9:00 AM',
+    desc: 'Soil moisture in Plot A (Wheat) has dropped below 30%. Irrigation recommended soon.',
+    category: 'Irrigation', severity: 'warning', group: 'YESTERDAY', route: '/alerts/irrigation',
+  },
+  {
+    id: '5', title: 'Market Summary', time: 'Mon, 10:00 AM',
+    desc: 'Weekly market trends report is now available for download.',
+    category: 'Mandi', severity: 'info', group: 'THIS WEEK', route: '/mandi',
+  },
+];
+
+const categoryColors: Record<AlertCategory, { bg: string; border: string; icon: string }> = {
+  Weather: { bg: '#FFEBEE', border: '#EF5350', icon: '#C62828' },
+  Disease: { bg: '#FFF8E1', border: '#FFB300', icon: '#E65100' },
+  Mandi: { bg: '#E8F5E9', border: '#66BB6A', icon: '#2E7D32' },
+  Irrigation: { bg: '#FFF3E0', border: '#FFA726', icon: '#E65100' },
+};
+
+function AlertIcon({ category }: { category: AlertCategory }) {
+  const color = categoryColors[category].icon;
+  switch (category) {
+    case 'Weather':
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
+          <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />
+        </svg>
+      );
+    case 'Disease':
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        </svg>
+      );
+    case 'Mandi':
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
+          <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+          <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+        </svg>
+      );
+    case 'Irrigation':
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
+          <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+        </svg>
+      );
+  }
+}
+
 export default function AlertsPage() {
-  const [dismissed, setDismissed] = useState(false);
+  const router = useRouter();
+  const [readIds, setReadIds] = useState<Set<string>>(new Set());
+
+  const markAllRead = () => setReadIds(new Set(alerts.map(a => a.id)));
+  const groups = ['TODAY', 'YESTERDAY', 'THIS WEEK'];
 
   return (
     <div className="dashboard-page">
-      <TopBar location="Nashik, MH" weather="28°C, Partly Cloudy" />
+      <TopBar location="Nashik, MH" weather="" />
 
-      {!dismissed && (
-        <div className="alert-card-critical">
-          <div className="alert-critical-header">
-            <span className="alert-critical-badge">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C62828" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-                <line x1="12" y1="9" x2="12" y2="13" />
-                <line x1="12" y1="17" x2="12.01" y2="17" />
-              </svg>
-              Critical Alert
-            </span>
-            <button
-              className="alert-dismiss"
-              onClick={() => setDismissed(true)}
-              aria-label="Dismiss alert"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-            </button>
-          </div>
+      <div style={{ padding: '4px 16px 8px' }}>
+        <h1 className="apmc-title">Alerts</h1>
+      </div>
 
-          <h2 className="alert-zone-title">Zone 4</h2>
-          <p className="alert-zone-sub">North-East Quadrant</p>
-
-          {/* Metric Cards */}
-          <div className="metric-grid" style={{ padding: 0, marginTop: 16 }}>
-            <div className="alert-metric-card">
-              <div className="metric-card-header">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C62828" strokeWidth="2">
-                  <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
-                </svg>
-                <span className="metric-label" style={{ color: '#C62828' }}>Moisture</span>
-              </div>
-              <div className="alert-metric-row">
-                <span className="alert-metric-value" style={{ color: '#C62828' }}>12</span>
-                <span className="alert-metric-unit">%</span>
-              </div>
-              <div className="alert-bar">
-                <div className="alert-bar-fill alert-bar-fill--danger" style={{ width: '12%' }} />
-              </div>
-            </div>
-
-            <div className="alert-metric-card">
-              <div className="metric-card-header">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E65100" strokeWidth="2">
-                  <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" />
-                </svg>
-                <span className="metric-label" style={{ color: '#E65100' }}>Temp</span>
-              </div>
-              <div className="alert-metric-row">
-                <span className="alert-metric-value">24</span>
-                <span className="alert-metric-unit">°C</span>
-              </div>
-              <div className="alert-bar">
-                <div className="alert-bar-fill alert-bar-fill--warning" style={{ width: '60%' }} />
-              </div>
-            </div>
-          </div>
-
-          {/* AI Recommendation */}
-          <div className="alert-ai-box">
-            <div className="alert-ai-header">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10" />
-                <circle cx="12" cy="12" r="3" />
-                <line x1="12" y1="2" x2="12" y2="6" />
-                <line x1="12" y1="18" x2="12" y2="22" />
-                <line x1="2" y1="12" x2="6" y2="12" />
-                <line x1="18" y1="12" x2="22" y2="12" />
-              </svg>
-              <span className="alert-ai-title">AI Recommendation</span>
-            </div>
-            <p className="alert-ai-text">
-              Soil moisture is critically low. Immediate irrigation recommended to prevent crop stress. Weather forecast shows no rain for the next 48 hours.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {dismissed && (
-        <div className="section-card" style={{ textAlign: 'center', padding: '60px 20px' }}>
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-            <polyline points="22 4 12 14.01 9 11.01" />
+      {/* Action Bar */}
+      <div className="alerts-action-bar">
+        <button className="alerts-filter-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <line x1="4" y1="21" x2="4" y2="14" /><line x1="4" y1="10" x2="4" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="12" /><line x1="12" y1="8" x2="12" y2="3" />
+            <line x1="20" y1="21" x2="20" y2="16" /><line x1="20" y1="12" x2="20" y2="3" />
           </svg>
-          <h2 className="section-title" style={{ justifyContent: 'center', marginTop: 16 }}>All Clear</h2>
-          <p style={{ color: 'var(--gray-500)', fontSize: 14, marginTop: 8 }}>
-            No pending alerts. Your farm is in good condition.
-          </p>
-        </div>
-      )}
+          Filter by Urgency
+        </button>
+        <button className="alerts-mark-btn" onClick={markAllRead}>
+          Mark all as read
+        </button>
+      </div>
+
+      {/* Alert Groups */}
+      {groups.map(group => {
+        const groupAlerts = alerts.filter(a => a.group === group);
+        if (groupAlerts.length === 0) return null;
+        return (
+          <div key={group}>
+            <p className="alerts-group-label">{group}</p>
+            {groupAlerts.map(alert => {
+              const colors = categoryColors[alert.category];
+              const isRead = readIds.has(alert.id);
+              return (
+                <div
+                  key={alert.id}
+                  className={`alert-timeline-card ${isRead ? 'alert-timeline-card--read' : ''}`}
+                  style={{ borderLeftColor: colors.border }}
+                  onClick={() => {
+                    setReadIds(prev => new Set(prev).add(alert.id));
+                    if (alert.route) router.push(alert.route);
+                  }}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <div className="alert-timeline-icon" style={{ background: colors.bg }}>
+                    <AlertIcon category={alert.category} />
+                  </div>
+                  <div className="alert-timeline-body">
+                    <div className="alert-timeline-top">
+                      <h3 className={`alert-timeline-title ${alert.severity === 'critical' ? 'alert-timeline-title--critical' : alert.severity === 'warning' ? 'alert-timeline-title--warning' : ''}`}>
+                        {alert.title}
+                      </h3>
+                      <span className="alert-timeline-time">{alert.time}</span>
+                    </div>
+                    <p className="alert-timeline-desc">{alert.desc}</p>
+                    <span className="alert-timeline-tag">{alert.category}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
+
+      {/* Navigate to Irrigation Hub */}
+      <div style={{ padding: '8px 16px 16px' }}>
+        <button
+          className="product-cta-btn product-cta-btn--primary"
+          onClick={() => router.push('/alerts/irrigation')}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+          </svg>
+          Open Irrigation Hub
+        </button>
+      </div>
     </div>
   );
 }
